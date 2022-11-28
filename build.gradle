@@ -5,11 +5,11 @@ dependencies {
     implementation 'commons-lang:commons-lang:2.6'
 
     //{{ ADD THESE LINES:
-    testImplementation 'junit:junit:4.12'
+    testImplementation 'junit:junit:4.13.2'
 }
 
-sourceCompatibility = "1.6"
-targetCompatibility = "1.6"
+sourceCompatibility = "1.7"
+targetCompatibility = "1.7"
 
 compileJava{
     options.encoding = "UTF-8"
