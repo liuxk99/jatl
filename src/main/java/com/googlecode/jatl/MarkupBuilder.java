@@ -16,10 +16,10 @@
 
 package com.googlecode.jatl;
 
-import static org.apache.commons.lang.StringUtils.isBlank;
-import static org.apache.commons.lang.Validate.isTrue;
-import static org.apache.commons.lang.Validate.notEmpty;
-import static org.apache.commons.lang.Validate.notNull;
+import static com.googlecode.jatl.InternalValidationUtils.isBlank;
+import static com.googlecode.jatl.InternalValidationUtils.isTrue;
+import static com.googlecode.jatl.InternalValidationUtils.notEmpty;
+import static com.googlecode.jatl.InternalValidationUtils.notNull;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -31,8 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Stack;
-
-import org.apache.commons.lang.text.StrSubstitutor;
 
 import com.googlecode.jatl.Indenter.TagIndentSpot;
 
@@ -56,7 +54,7 @@ import com.googlecode.jatl.Indenter.TagIndentSpot;
  * writes when told to. But again in both cases you generally define the markup with an anonymous class.
  * <p>
  * For examples of use its best to see {@link Html} for an XHTML builder which will write XHTML 
- * markup immediatly or {@link HtmlWriter} which allows you to define XHTML markup then write it later.
+ * markup immediately or {@link HtmlWriter} which allows you to define XHTML markup then write it later.
  * <p>
  * {@link MarkupWriter Markup writers} are more useful for MVC frameworks and {@link MarkupBuilder builders}
  * are more for convenience.
@@ -90,7 +88,7 @@ public class MyMarkup extends MarkupBuilder&lt;MyMarkup&gt; {
  * 
  * <h2>Writing tags and attributes</h2>
  * See {@link #start(String)} and {@link #end()} for writing tags.
- * See {@link #attr(String...)} for writting attributes.
+ * See {@link #attr(String...)} for writing attributes.
  * 
  * <h2>Variable expansion</h2>
  * Simple named variable replacements are supported through the <pre>${...}</pre> notation.
@@ -267,12 +265,14 @@ public abstract class MarkupBuilder<T> {
 	 * the prefix is set to a non-null non-empty string, the prefix will
 	 * be added in front of the tag.
 	 * <p>
-	 * <strong>Example:</strong><p>
+	 * <strong>Example:</strong>
+	 * </p>
 	 * <pre>
 	 * ns("html").div().end();
 	 * </pre>
-	 * <strong>Result:</strong>
 	 * <p>
+	 * <strong>Result:</strong>
+	 * </p>
 	 * <pre>
 	 * &lt;html:div&gt;&lt;/html:div&gt;
 	 * </pre>
@@ -345,7 +345,7 @@ public abstract class MarkupBuilder<T> {
 	
 	/**
 	 * Write text with out escaping or variable expansion.
-	 * @param text
+	 * @param text text to be directly written with escaping or expansion (be careful).
 	 * @return never <code>null</code>.
 	 * @see #raw(String, boolean)
 	 */
@@ -354,7 +354,7 @@ public abstract class MarkupBuilder<T> {
 	}
 	/**
 	 * Writes text with out escaping.
-	 * @param text
+	 * @param text maybe <code>null</code>, a <code>null</code> is a no operation.
 	 * @param expand <code>true</code> does variable expansion.
 	 * @return never <code>null</code>.
 	 */
@@ -372,13 +372,14 @@ public abstract class MarkupBuilder<T> {
 	 * and {@link #text(String) text}. Variables are represented with by <code>${...}</code>.
 	 * <p>
 	 * <strong>Example</strong>
+	 * </p>
 	 * <pre>
 	 * bind("name", "Ferris");
 	 * text("${name}");
 	 * </pre>
 	 * <p>
 	 * <em>Variables are expanded in order and can be referred in a later binding.</em>
-	 * <p>
+	 * </p>
 	 * <pre>
 	 * bind("firstName", "Adam");
 	 * bind("lastName", "Gent");
@@ -389,7 +390,7 @@ public abstract class MarkupBuilder<T> {
 	 * @return never <code>null</code>.
 	 */
 	public final T bind(String name, Object value) {
-		notEmpty(name);
+		notEmpty(name, "name");
 		Object v = value != null && value instanceof String ? expand(value.toString()) : value;
 	    bindings.put(name, v);
 	    return getSelf();
@@ -424,8 +425,8 @@ public abstract class MarkupBuilder<T> {
 	 * Starts a tag using the default closing policy {@link TagClosingPolicy#NORMAL}.
 	 * <p>
 	 * Equivalent to: {@code start("tag", TagClosingPolicy.NORMAL)}.
-	 * 
-	 * @param tag
+	 * </p>
+	 * @param tag the name of the tag, should never be <code>null</code>.
 	 * @return this, never <code>null</code>.
 	 * @see #start(String, TagClosingPolicy)
 	 */
@@ -464,11 +465,11 @@ public abstract class MarkupBuilder<T> {
 	 * @throws IllegalStateException if there are no open start tags.
 	 */
 	public final T attr(String ... attrs ) {
-		isTrue(attrs.length  % 2 == 0);
+		isTrue(attrs.length  % 2 == 0, "attributes should be multiple of 2 (name=value)");
 		if (tagStack.isEmpty() || (tagStack.peek().start)) {
 			throw new IllegalStateException("There are no open tags to add attributes too. " +
 					"Markup attributes should only be added " +
-					"immediatly after starting a tag.");
+					"immediately after starting a tag.");
 		}
 		checkWriter();
 		for (int n = 0, v = 1; v < attrs.length; n+=2, v+=2) {
@@ -501,7 +502,7 @@ public abstract class MarkupBuilder<T> {
 	}
 	
 	/**
-	 * Closes the inputed number of open tags.
+	 * Closes the inputted number of open tags.
 	 * @param i less than zero will do nothing.
 	 * @return never <code>null</code>.
 	 * @see #end()
@@ -514,7 +515,7 @@ public abstract class MarkupBuilder<T> {
 	}
 	/**
 	 * Closes the last {@link #start(String) start tag}.
-	 * This is equivalent to <code>&lt;/tag&gt; or &lt;tag/&gt; depending
+	 * This is equivalent to <code>&lt;/tag&gt;</code> or <code>&lt;tag/&gt;</code> depending
 	 *  on the {@link TagClosingPolicy}.
 	 * @return never <code>null</code>.
 	 * @see #start(String, TagClosingPolicy)
@@ -659,7 +660,7 @@ public abstract class MarkupBuilder<T> {
 	}
 	
 	private String expand(String text) {
-	    StrSubstitutor s = new StrSubstitutor(bindings);
+	    InternalStrSubstitutor s = new InternalStrSubstitutor(bindings);
 	    return s.replace(text);
 	}
 	
@@ -698,7 +699,6 @@ public abstract class MarkupBuilder<T> {
 	 * @see #text(String)
 	 * @see #escapeAttributeMarkup(String)
 	 */
-	@SuppressWarnings("deprecation")
 	protected String escapeElementMarkup(String raw) {
 		return escapeMarkup(raw);
 	}
@@ -789,18 +789,22 @@ public abstract class MarkupBuilder<T> {
 		 * <ul>
 		 * <li><code>&lt;tag/&gt;...</code></li>
 		 * </ul>
+		 * <p>
 		 * <em>When a tag has this policy the tag can be implicitly closed 
-		 * by {@link MarkupBuilder#start(String, TagClosingPolicy) starting the next tag}:</em><p>
+		 * by {@link MarkupBuilder#start(String, TagClosingPolicy) starting the next tag}:</em>
+		 * </p>
 		 * <pre>
 		 * start("self",TagClosingPolicy.SELF).start("next");
 		 * </pre>
-		 * Result:<p>
+		 * <p>
+		 * Result:
+		 * </p>
 		 * <pre>
 		 * &lt;self/&gt;
 		 * &lt;next&gt;
 		 * ...
 		 * </pre>
-		 * 
+		 *
 		 */
 		SELF,
 		/**
